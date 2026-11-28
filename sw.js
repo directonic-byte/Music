@@ -1,5 +1,6 @@
-/* Guarda a app no aparelho para abrir sem Internet. Se mudares os ficheiros, aumenta o número da versão. */
-const VERSAO = 'musica-offline-v1';
+/* Guarda a app no aparelho para abrir sem Internet.
+   Com Internet, vai buscar sempre a versão mais recente. Sem Internet, usa a guardada. */
+const VERSAO = 'musica-offline-v2';
 const FICHEIROS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -13,6 +14,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).catch(() => caches.match('./index.html')))
+    fetch(e.request).then(res => {
+      if (res && res.ok && new URL(e.request.url).origin === location.origin) {
+        const copia = res.clone();
+        caches.open(VERSAO).then(c => c.put(e.request, copia));
+      }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
   );
 });

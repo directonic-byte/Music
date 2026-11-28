@@ -264,6 +264,7 @@ const ICON = {
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h7"/><circle cx="19" cy="17" r="2.500" fill="currentColor"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
   import: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>'
 };
@@ -640,7 +641,12 @@ function openSheet(id, ctx, step) {
   } else {
     body = `<button class="opt" data-sheet="fav" data-id="${id}">${fav ? ICON.heartOn : ICON.heart}<span>${fav ? 'Remover dos favoritos' : 'Favorito'}</span></button>
       <button class="opt" data-sheet="pl" data-id="${id}" data-ctx="${esc(ctx)}">${ICON.list}<span>Adicionar a playlist</span></button>
-      ${ctx === 'pl' && openPl ? `<button class="opt" data-sheet="rmpl" data-id="${id}">${ICON.trash}<span>Remover desta playlist</span></button>` : ''}
+      ${ctx === 'pl' && openPl && playlists[openPl] ? (() => {
+        const pos = playlists[openPl].indexOf(id), last = playlists[openPl].length - 1;
+        return (pos > 0 ? `<button class="opt" data-sheet="up" data-id="${id}" data-ctx="pl">${ICON.up}<span>Mover para cima</span></button>` : '')
+          + (pos >= 0 && pos < last ? `<button class="opt" data-sheet="down" data-id="${id}" data-ctx="pl">${ICON.down}<span>Mover para baixo</span></button>` : '')
+          + `<button class="opt" data-sheet="rmpl" data-id="${id}">${ICON.trash}<span>Remover desta playlist</span></button>`;
+      })() : ''}
       <button class="opt danger" data-sheet="del" data-id="${id}">${ICON.trash}<span>Apagar da biblioteca</span></button>`;
   }
   $('#sheetHost').innerHTML = `<div class="sheet-bg" data-sheetbg><div class="sheet" role="dialog" aria-label="Opções"><h3>${esc(s.title)}</h3>${body}
@@ -699,6 +705,11 @@ document.addEventListener('click', e => {
     if (d.sheet === 'close') closeSheet();
     else if (d.sheet === 'fav') { toggleFav(id); closeSheet(); }
     else if (d.sheet === 'pl') openSheet(id, d.ctx || '', 'pl');
+    else if (d.sheet === 'up' || d.sheet === 'down') {
+      const l = openPl && playlists[openPl], i = l ? l.indexOf(id) : -1, j = d.sheet === 'up' ? i - 1 : i + 1;
+      if (l && i >= 0 && j >= 0 && j < l.length) { [l[i], l[j]] = [l[j], l[i]]; savePl(); refresh(); toast('Ordem alterada'); }
+      openSheet(id, 'pl', '');
+    }
     else if (d.sheet === 'rmpl') { if (openPl) { playlists[openPl] = playlists[openPl].filter(x => x !== id); savePl(); } closeSheet(); refresh(); }
     else if (d.sheet === 'del') {
       if (!needConfirm('del' + id)) { t.querySelector('span').textContent = 'Toca de novo para confirmar'; return; }
