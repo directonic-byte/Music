@@ -117,6 +117,9 @@ h2 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
 .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; box-shadow: 0 0 14px rgba(166,107,255,.45); }
 .btn.danger { color: #ff7a7a; }
 .btn svg { width: 18px; height: 18px; }
+.btn.sm { padding: 8px 14px; font-size: 13px; gap: 6px; }
+.btn.sm svg { width: 16px; height: 16px; }
+.btn.wide { width: 100%; max-width: 360px; justify-content: center; padding: 15px 22px; font-size: 16px; }
 
 .search {
   display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; color: var(--muted);
@@ -550,11 +553,11 @@ function libContentHTML() {
 function viewPlaylist() {
   const name = openPl, l = plSongs(name), key = 'pl:' + encodeURIComponent(name);
   return `<div class="page stack" style="gap:20px">
-    <div><button class="btn press" data-act="back">${ICON.back} Biblioteca</button></div>
+    <div class="sec-h"><button class="btn press" data-act="back">${ICON.back} Biblioteca</button>
+      <button class="btn sm danger press" data-act="delpl" aria-label="Apagar playlist">${ICON.trash}<span>Apagar</span></button></div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
       ${plCoverHTML(name, 'c190')}<h1 style="font-size:26px;overflow-wrap:anywhere">${esc(name)}</h1><span class="muted small">${l.length} músicas</span>
-      <div class="pill-row" style="justify-content:center">${l.length ? `<button class="btn primary press" data-play="${esc(key)}" data-i="0">${ICON.play} Tocar</button>` : ''}
-      <button class="btn danger press" data-act="delpl">${ICON.trash} Apagar playlist</button></div></div>
+      ${l.length ? `<button class="btn primary wide press" data-play="${esc(key)}" data-i="0">${ICON.play} Tocar</button>` : ''}</div>
     ${l.length ? rowsHTML(l, key, 'pl') : note('list', 'Adiciona músicas a partir da Biblioteca (três pontos > Adicionar a playlist).')}</div>`;
 }
 function viewLibrary() {
@@ -722,7 +725,7 @@ document.addEventListener('click', e => {
     case 'reshuffle': reshuffle(); renderView(); break;
     case 'back': openPl = null; refresh(); break;
     case 'delpl':
-      if (!needConfirm('delpl')) { t.lastChild.textContent = ' Toca de novo para confirmar'; return; }
+      if (!needConfirm('delpl')) { t.querySelector('span').textContent = 'Confirmar?'; return; }
       delete playlists[openPl]; savePl(); openPl = null; refresh(); toast('Playlist apagada'); break;
     case 'openNP': npOpen = true; renderNP(); break;
     case 'closeNP': npOpen = false; renderNP(); break;
