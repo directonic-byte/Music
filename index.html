@@ -301,6 +301,8 @@ let queue = [], index = 0, history = [], shuffle = false, repeat = 'off', playin
 let confirmKey = null, confirmTimer = null;
 const audio = new Audio(); audio.preload = 'auto'; audio.volume = volume;
 let objUrl = null, seeking = false;
+/* No iPhone o navegador ignora o volume da página (só os botões laterais funcionam): nesse caso esconde-se o controlo */
+const VOL_OK = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume === 0.5; } catch (e) { return false; } })();
 
 const saveFavs = () => LS.set('mo_favs', [...favs]);
 const savePl = () => LS.set('mo_playlists', playlists);
@@ -576,8 +578,8 @@ function viewProfile() {
     <div class="stats"><div class="stat"><b>${songs.length}</b><span class="muted small">Músicas</span></div>
       <div class="stat"><b>${favs.size}</b><span class="muted small">Favoritos</span></div>
       <div class="stat"><b>${Object.keys(playlists).length}</b><span class="muted small">Playlists</span></div></div>
-    <div class="panel"><b>Volume</b><div class="volrow">${ICON.vol}<input type="range" min="0" max="1" step="0.01" value="${volume}" data-vol aria-label="Volume">${ICON.vol3}</div>
-      <span class="muted small">No iPhone, o volume também se controla com os botões laterais.</span></div>
+    <div class="panel"><b>Volume</b>${VOL_OK ? `<div class="volrow">${ICON.vol}<input type="range" min="0" max="1" step="0.01" value="${volume}" data-vol aria-label="Volume">${ICON.vol3}</div>` : ''}
+      <span class="muted small">${VOL_OK ? 'No iPhone, o volume também se controla com os botões laterais.' : 'No iPhone, o volume controla-se com os botões laterais do telemóvel. O iOS não deixa a app alterá-lo.'}</span></div>
     <button class="line-btn press" data-act="import">${ICON.import} Importar músicas</button>
     <div class="panel muted small" id="storageInfo">${persistent ? 'As músicas ficam guardadas neste navegador e tocam sem Internet.' : 'Atenção: este navegador não permite guardar músicas. Só duram até fechares a página.'}</div>
     <p class="muted small" style="margin:0">Se limpares os dados do navegador, a biblioteca perde-se. Guarda sempre os ficheiros originais.</p></div>`;
@@ -596,7 +598,7 @@ function renderDock() {
   m.innerHTML = `<div class="mini-top">
     <button class="mini-open press" data-act="openNP" aria-label="Abrir A tocar agora">${coverHTML(current, 'c48')}
       <span class="rtxt"><b style="font-size:15px">${esc(current.title)}</b><small>${esc(current.artist || 'Artista desconhecido')}</small></span></button>
-    <input class="vol" type="range" min="0" max="1" step="0.01" value="${volume}" data-vol aria-label="Volume">
+    ${VOL_OK ? `<input class="vol" type="range" min="0" max="1" step="0.01" value="${volume}" data-vol aria-label="Volume">` : ''}
     <button class="icon fav ${fav ? 'on' : ''}" data-act="favcur" aria-label="Favorito">${fav ? ICON.heartOn : ICON.heart}</button>
     <button class="icon press" data-act="prev" aria-label="Anterior">${ICON.prev}</button>
     <button class="pp press" data-act="toggle" aria-label="${playing ? 'Pausar' : 'Tocar'}">${playing ? ICON.pause : ICON.play}</button>
@@ -623,7 +625,7 @@ function renderNP() {
     <div class="ctrl2"><button class="icon press ${shuffle ? 'on' : ''}" data-act="shuffle" aria-label="Aleatório" aria-pressed="${shuffle}">${ICON.shuffle}</button>
       <button class="icon press ${fav ? 'on' : ''}" data-act="favcur" aria-label="Favorito">${fav ? ICON.heartOn : ICON.heart}</button>
       <button class="icon press ${repeat !== 'off' ? 'on' : ''}" data-act="repeat" aria-label="Repetir">${repeat === 'one' ? ICON.repeat1 : ICON.repeat}</button></div>
-    <div class="volrow">${ICON.vol}<input type="range" min="0" max="1" step="0.01" value="${volume}" data-vol aria-label="Volume">${ICON.vol3}</div></div>`;
+    ${VOL_OK ? `<div class="volrow">${ICON.vol}<input type="range" min="0" max="1" step="0.01" value="${volume}" data-vol aria-label="Volume">${ICON.vol3}</div>` : ''}</div>`;
   el.querySelectorAll('input[type=range]').forEach(setFill);
   const sk = $('#npSeek');
   sk.addEventListener('input', () => { seeking = true; setFill(sk); $('#npCur').textContent = fmt(Number(sk.value)); });
